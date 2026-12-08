@@ -89,11 +89,13 @@ async def test_response_state_deduplicates_by_session_sequence(session, manager)
     received = []
     session.on(RESPONSE_STATE)(received.append)
 
-    await manager.events.dispatch("data_channel_event", lifecycle(2, "ACCEPTED"))
-    await manager.events.dispatch("data_channel_event", lifecycle(2, "FINISHED", "FAILED"))
-    await manager.events.dispatch("data_channel_event", lifecycle(1, "FINISHED", "COMPLETED"))
+    stream = await session.begin_prompt("request-1", "response-1")
+    await manager.events.dispatch("data_channel_event", lifecycle(130, "ACCEPTED", response_id="other"))
+    await manager.events.dispatch("data_channel_event", lifecycle(130, "FINISHED", "FAILED"))
+    await manager.events.dispatch("data_channel_event", lifecycle(128, "FINISHED", "COMPLETED"))
 
-    assert [event.state for event in received] == ["ACCEPTED"]
+    assert [event.seq for event in received] == [130, 128]
+    assert (await stream.wait_terminal(timeout=1)).reason == "COMPLETED"
 
 
 @pytest.mark.asyncio
@@ -117,9 +119,17 @@ async def test_identity_mismatch_does_not_complete_local_response(session, manag
     await manager.events.dispatch(
         "data_channel_event", lifecycle(1, "FINISHED", "COMPLETED", request_id="other")
     )
+    wrong_session = lifecycle(2, "FINISHED", "COMPLETED")
+    await manager.events.dispatch(
+        "data_channel_event", DataChannelEvent(**{**vars(wrong_session), "session_id": "session-2"})
+    )
+    await manager.events.dispatch("data_channel_event", lifecycle(2, "ACCEPTED"))
 
     with pytest.raises(asyncio.TimeoutError):
         await stream.wait_terminal(timeout=0.01)
+
+    await manager.events.dispatch("data_channel_event", lifecycle(3, "FINISHED", "COMPLETED"))
+    assert (await stream.wait_terminal(timeout=1)).reason == "COMPLETED"
 
 
 @pytest.mark.asyncio
