@@ -65,7 +65,7 @@ class Session:
         self._output_task: asyncio.Task[None] | None = None
         self._close_task: asyncio.Task[None] | None = None
         self._responses: dict[str, ResponseHandle] = {}
-        self._last_response_seq: dict[str, int] = {}
+        self._seen_response_sequences: dict[str, set[int]] = {}
         self._response_lock = asyncio.Lock()
 
         self._user_event = asyncio.Event()
@@ -177,10 +177,12 @@ class Session:
         )
         terminal_handle = None
         async with self._response_lock:
-            last_seq = self._last_response_seq.get(event.session_id, -1)
-            if event.seq <= last_seq:
+            if self._closed:
                 return
-            self._last_response_seq[event.session_id] = event.seq
+            seen = self._seen_response_sequences.setdefault(event.session_id, set())
+            if event.seq in seen:
+                return
+            seen.add(event.seq)
             handle = self._responses.get(event.response_id)
             if (
                 handle is not None
@@ -269,6 +271,7 @@ class Session:
     def _mark_closed(self) -> None:
         self._closing = True
         self._closed = True
+        self._seen_response_sequences.clear()
         self._agent_connected = False
         self._closed_event.set()
 

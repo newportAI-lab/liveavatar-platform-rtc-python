@@ -4,6 +4,12 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [1.1.3] - 2026-12-08
+
+### Fixed
+
+- Deliver previously unseen `response.state` events even when they arrive out of sequence. Suppress duplicates by session ID and sequence number.
+
 ## [1.1.2] - 2026-11-18
 
 ### Added

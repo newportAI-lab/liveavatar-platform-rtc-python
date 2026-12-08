@@ -23,6 +23,9 @@ async def developer_pipeline(
             yield AudioFrame.from_pcm(b"", sample_rate=24000)
 
 
+# A response.state callback may receive unseen lower sequences.
+# For the stream's own result, await stream.wait_terminal(timeout=30).
+# Advance only when the result is FINISHED with reason COMPLETED.
 async def main() -> None:
     # Optional per-session model (not enabled by default):
     # client = PlatformRTCClient(api_key=API_KEY, avatar_id=AVATAR_ID, renderer_profile="cartoon")
