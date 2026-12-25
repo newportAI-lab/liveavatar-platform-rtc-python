@@ -4,6 +4,12 @@
 
 本文件记录本 SDK 的主要变化。日期为发布日期。
 
+## [1.1.4] - 2026-12-25
+
+### Changed
+
+- 补充通过现有 `session.on("error")` 处理器接收结构化切视频反馈的用法：区分本地异常与 `DataChannelEvent`，读取 `code`、`message` 和 `request_id`（协议字段为 `requestId`），处理 `SWITCH_VIDEO_PARTIAL_SUCCESS` / `SWITCH_VIDEO_RESULT_UNKNOWN` 时不自动整单重试。同时补充 REST 切视频状态码和独立的资源切换处理器；事件分发逻辑不变。
+
 ## [1.1.3] - 2026-12-08
 
 ### 修复

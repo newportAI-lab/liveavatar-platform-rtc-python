@@ -4,6 +4,12 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [1.1.4] - 2026-12-25
+
+### Changed
+
+- Document structured switch-video feedback using the existing `session.on("error")` handler: distinguish local exceptions from `DataChannelEvent`, read `code`, `message`, and `request_id` (wire field `requestId`), and handle `SWITCH_VIDEO_PARTIAL_SUCCESS` / `SWITCH_VIDEO_RESULT_UNKNOWN` without automatically retrying the whole request. Include REST switch codes and a separate resource transition handler; event dispatch is unchanged.
+
 ## [1.1.3] - 2026-12-08
 
 ### Fixed
