@@ -124,11 +124,34 @@ if __name__ == "__main__":
 #     await session.send_asr_partial(request_id, "partial", seq=1)
 #     await session.send_voice_finish(request_id)
 #     await session.send_asr_final(request_id, "final text")
+#     # Correlated platform feedback via the existing public error handler:
+#     from liveavatar_rtc import DataChannelEvent, SCENE_RESOURCE_TRANSITION
+#     @session.on("error")
+#     async def on_error(event: Exception | DataChannelEvent) -> None:
+#         if isinstance(event, Exception):
+#             print("Local SDK error:", event)
+#             return
+#         code = event.data.get("code")  # Missing code/message/request_id remain None.
+#         if code == "SWITCH_VIDEO_PARTIAL_SUCCESS":
+#             print("Some targets accepted:", event.request_id)
+#         elif code == "SWITCH_VIDEO_RESULT_UNKNOWN":
+#             print("Acceptance unknown:", event.request_id)
+#         else:
+#             print("Platform error:", code, event.request_id, event.data.get("message"))
+#         # request_id is wire field requestId. Branch on code, never message.
+#         # Do not automatically retry the whole request for partial/unknown results.
+#     @session.on(SCENE_RESOURCE_TRANSITION)
+#     async def on_resource_transition(event: DataChannelEvent) -> None:
+#         print("Resource transition:", event.data["previousResourceId"],
+#               event.data["nextResourceId"])
+#         # Acceptance feedback is separate from this actual playback transition.
+#         # The return value cannot acknowledge, cancel, or delay the switch.
+#     # This send is independent of the callbacks above; no error-handler retries.
 #     await session.send_custom_event("scene.switchVideo", {
 #         "onceVideos": ["fist_bump"],  # resourceId or alias
 #         "loopVideos": ["01KTJNMD7NZJF4KMGCCFSTJN4X"],
 #         "mode": "HARD",  # HARD immediate, GRACEFUL wait (default)
-#     })
+#     }, request_id=request_id)  # Reuse this ID to correlate platform feedback.
 #     pcm = b"\x00" * 38400  # 200 ms, 48000 Hz, stereo, 16-bit
 #     The PCM rate and channel count must match external_audio_config when set.
 #     If it is omitted, match the session TTS audio format.

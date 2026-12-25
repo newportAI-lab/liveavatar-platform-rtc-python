@@ -13,7 +13,7 @@ alongside the existing audio and one-shot prompt APIs.
 ## Install
 
 ```bash
-pip install liveavatar-platform-rtc
+pip install liveavatar-platform-rtc==1.1.4
 ```
 
 Python 3.10 or newer is required.
@@ -129,7 +129,7 @@ await session.interrupt(interrupt_scope="VOICE_AND_ACCOMPANIMENT")
 
 `publish_external_audio(pcm)` sends accompaniment. `pcm` is 16-bit little-endian PCM and is played without driving lip sync. Do not use `publish_audio` for this audio. Its sample rate and channel count must match `external_audio_config` when that parameter is set. When it is not set, they must match the TTS audio format used for this session.
 
-`send_external_playback(request_id, response_id, frames)` plays developer PCM as the voice turn while platform TTS is enabled. The control events are `response.audio.start` and `response.audio.finish` with `data.purpose=external`. The PCM stays raw LiveKit audio and is not wrapped in the WebSocket frame header. The SDK does not resample. This requires a Dispatcher that accepts `purpose=external` and forwards the agent audio track as raw PCM.
+`send_external_playback(request_id, response_id, frames)` plays developer PCM as the voice turn while platform TTS is enabled. The control events are `response.audio.start` and `response.audio.finish` with `data.purpose=external`. The PCM stays raw LiveKit audio and is not wrapped in the WebSocket frame header. The SDK does not resample.
 
 The PCM is base64-encoded inside a data-channel message, so keep the PCM itself at or below 48000 bytes. The encoded message then stays under the 65536-byte limit that closes an oversized frame. Send each later packet before the audio already queued has finished playing. For example, do not wait a full 200 ms before sending the next 200 ms packet. Make the first packet longer than the later packets, while still staying under the size limit, so playback has audio waiting when it starts.
 
@@ -144,6 +144,28 @@ The PCM is base64-encoded inside a data-channel message, so keep the PCM itself 
 The value is sent as `data.interruptScope` on `control.interrupt`. Audio that belongs to the base video is not cleared.
 
 ## Events and protocol hooks
+
+The existing `session.on("error")` callback receives either a local `Exception` or a platform `DataChannelEvent`. For platform feedback, read `event.data.get("code")`, `event.data.get("message")`, and `event.request_id` (wire field `requestId`); missing values remain None. Handle local exceptions separately.
+
+`SWITCH_VIDEO_PARTIAL_SUCCESS` means partial acceptance; `SWITCH_VIDEO_RESULT_UNKNOWN` means acceptance is unknown. Branch on `code`, use `request_id` to correlate the original request, never parse `message`, and do not retry the entire request automatically. Acceptance does not confirm a playback transition; observe `SCENE_RESOURCE_TRANSITION` for actual resource changes. REST switch codes are `0` (all accepted), `41005` (partial), and existing failure codes; `41004` may also mean an unknown result.
+
+```python
+from liveavatar_rtc import DataChannelEvent
+
+@session.on("error")
+async def on_error(event: Exception | DataChannelEvent) -> None:
+    if isinstance(event, Exception):
+        print("Local SDK error:", event)
+        return
+    code = event.data.get("code")
+    if code == "SWITCH_VIDEO_PARTIAL_SUCCESS":
+        print("Some targets accepted:", event.request_id)
+    elif code == "SWITCH_VIDEO_RESULT_UNKNOWN":
+        print("Acceptance unknown:", event.request_id)
+    else:
+        print("Platform error:", code, event.request_id, event.data.get("message"))
+    # Do not automatically retry the whole request for partial or unknown results.
+```
 
 Register handlers with `@session.on(event_name)`. Common SDK events are
 `USER_AUDIO_FRAME`, `USER_JOINED`, `USER_LEFT`, `SCENE_READY`,
