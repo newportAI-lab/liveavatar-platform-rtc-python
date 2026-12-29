@@ -23,6 +23,16 @@ class SessionInfo:
 
 @dataclass(frozen=True)
 class DataChannelEvent:
+    """A data-channel notification with its payload and envelope metadata.
+
+    For ``scene.resourceTransition``, ``data.get("nextDurationMs")`` returns
+    the next complete resource's total duration, not remaining playback time,
+    in positive signed int64 integer milliseconds (1 to 9223372036854775807).
+    Unknown duration has no key, so ``.get()`` returns None. The SDK removes
+    invalid duration values from incoming events and delivers events whose
+    other fields are valid.
+    """
+
     event: str
     data: dict[str, Any] = field(default_factory=dict)
     session_id: str | None = None

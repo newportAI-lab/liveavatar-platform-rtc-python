@@ -13,7 +13,7 @@ SDK 支持精确的 response 生命周期跟踪和流式 system prompt，
 ## 安装
 
 ```bash
-pip install liveavatar-platform-rtc==1.1.4
+pip install liveavatar-platform-rtc==1.1.5
 ```
 
 需要 Python 3.10 或更高版本。
@@ -171,9 +171,9 @@ async def on_error(event: Exception | DataChannelEvent) -> None:
 `CUSTOM_EVENT`。未知 Data Channel 事件会作为 `CUSTOM_EVENT` 转发，并保留
 原始元数据。
 
-平台会在 renderer 播放完当前视频、即将切换到下一个已配置视频资源时发送
-`SCENE_RESOURCE_TRANSITION`。这是单向通知；handler 返回值不会确认、取消或延迟
-renderer 的视频切换。
+平台会在 renderer 即将切换视频资源时发送 `SCENE_RESOURCE_TRANSITION`，包括自然结束、
+HARD 中途强切、GRACEFUL 实际切换及同资源循环。
+这是单向通知；handler 返回值不会确认、取消或延迟 renderer 的视频切换。
 
 ```python
 from liveavatar_rtc import DataChannelEvent, SCENE_RESOURCE_TRANSITION
@@ -182,6 +182,8 @@ from liveavatar_rtc import DataChannelEvent, SCENE_RESOURCE_TRANSITION
 async def on_resource_transition(event: DataChannelEvent) -> None:
     previous_id = event.data["previousResourceId"]
     next_id = event.data["nextResourceId"]
+    next_duration_ms = event.data.get("nextDurationMs")
+    print("nextDurationMs:", next_duration_ms if next_duration_ms is not None else "unknown")
     message = event.data.get("message")
 ```
 
@@ -190,6 +192,8 @@ async def on_resource_transition(event: DataChannelEvent) -> None:
 业务分支判断。`session_id`、`request_id`、`timestamp`、participant identity
 和 topic 都是 `DataChannelEvent` 上的 envelope 元数据，不在 `data` 内。事件没有
 `streamId` 字段，因为当前 RTC session 已经限定了 stream 范围。
+
+可选字段 `nextDurationMs` 为下一完整素材的总时长，不是剩余播放时长。单位为毫秒，取值为正有符号 int64 整数（`1`–`9223372036854775807`）。未知时不带该 key，`event.data.get("nextDurationMs")` 返回 `None`。SDK 会从 `data` 中去掉非法时长，其他字段合法时仍会分发该事件。
 
 开发者 ASR/VAD 与应用自定义观测管线可调用：
 

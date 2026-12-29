@@ -107,7 +107,8 @@ SDK 根据 JSON 的 `event` 字段分发事件，不给 LiveKit Data Channel top
 
 ### `scene.resourceTransition`
 
-平台会在 renderer 播放完当前视频、即将切换到下一个已配置视频资源时发送该事件。
+平台会在 renderer 即将切换视频资源时发送该事件，包括自然结束、HARD 中途强切、
+GRACEFUL 实际切换及同资源循环。
 SDK 会通过 `session.on(SCENE_RESOURCE_TRANSITION)` 将它作为 `DataChannelEvent`
 分发给业务处理器。
 
@@ -119,6 +120,7 @@ SDK 会通过 `session.on(SCENE_RESOURCE_TRANSITION)` 将它作为 `DataChannelE
   "data": {
     "previousResourceId": "video_a",
     "nextResourceId": "video_b",
+    "nextDurationMs": 64000,
     "message": "switch from video_a to video_b"
   }
 }
@@ -128,9 +130,12 @@ SDK 会通过 `session.on(SCENE_RESOURCE_TRANSITION)` 将它作为 `DataChannelE
 | --- | --- | --- | --- |
 | `previousResourceId` | `data` | 是 | 即将切走的上一个视频资源的稳定业务 ID。它不是 URL、文件路径或展示名称。 |
 | `nextResourceId` | `data` | 是 | 即将切到的下一个视频资源的稳定业务 ID。它不是 URL、文件路径或展示名称。 |
+| `nextDurationMs` | `data` | 否 | 下一完整素材的总时长，不是剩余播放时长。单位毫秒，取值为正有符号 int64 整数（`1`–`9223372036854775807`）；未知时不带该字段。 |
 | `message` | `data` | 否 | 可选的可读说明文本，仅适合日志或排查，不要用它做业务分支判断。 |
 | `requestId` | envelope | 否 | 平台生成的请求/关联 ID，用于链路追踪该通知。 |
 | `timestamp` | envelope | 否 | 平台事件时间，单位为 epoch milliseconds。 |
+
+**时长处理：** 通过 `event.data.get("nextDurationMs")` 读取，无 key 时返回 `None`。SDK 会从 `data` 中去掉非法时长，其他字段合法时仍会分发该事件。
 
 该事件是单向通知。后端无需回复，handler 也不能确认、取消或延迟 renderer 的视频
 切换。事件没有 `streamId` 字段，因为当前 RTC session 已经限定了 stream 范围。
