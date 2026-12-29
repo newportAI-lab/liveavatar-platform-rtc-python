@@ -4,6 +4,12 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [1.1.5] - 2026-12-29
+
+### Added
+
+- `DataChannelEvent.data` adds optional `nextDurationMs` for the next complete resource's total duration in milliseconds on `scene.resourceTransition`. Read it with `event.data.get("nextDurationMs")`; unknown duration is `None`.
+
 ## [1.1.4] - 2026-12-25
 
 ### Changed

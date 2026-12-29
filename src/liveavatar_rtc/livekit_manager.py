@@ -397,9 +397,15 @@ class LiveKitManager:
             return
 
         participant = getattr(packet, "participant", None)
+        data = message.get("data") or {}
+        if message["event"] == "scene.resourceTransition" and "nextDurationMs" in data:
+            duration = data["nextDurationMs"]
+            if type(duration) is not int or not 0 < duration <= 2**63 - 1:
+                # Keep all other fields, including unknown metadata, on this notification.
+                data = {key: value for key, value in data.items() if key != "nextDurationMs"}
         envelope = DataChannelEvent(
             event=message["event"],
-            data=message.get("data") or {},
+            data=data,
             session_id=message.get("sessionId"),
             request_id=message.get("requestId"),
             response_id=message.get("responseId"),

@@ -13,7 +13,7 @@ alongside the existing audio and one-shot prompt APIs.
 ## Install
 
 ```bash
-pip install liveavatar-platform-rtc==1.1.4
+pip install liveavatar-platform-rtc==1.1.5
 ```
 
 Python 3.10 or newer is required.
@@ -178,8 +178,9 @@ required topic. The SDK dispatches by the JSON `event` field and does not filter
 incoming packets by topic. `DataChannelEvent.topic` is retained only for
 diagnostics when a participant supplies one.
 
-The platform sends `SCENE_RESOURCE_TRANSITION` when the renderer has finished
-the current video and is about to switch to the next configured video resource.
+The platform sends `SCENE_RESOURCE_TRANSITION` when the renderer is about to
+switch video resources, including natural completion, HARD interruption, the
+actual GRACEFUL switch, and same-resource loops.
 This is a one-way notification; the handler return value does not acknowledge,
 cancel, or delay the renderer switch.
 
@@ -190,6 +191,8 @@ from liveavatar_rtc import DataChannelEvent, SCENE_RESOURCE_TRANSITION
 async def on_resource_transition(event: DataChannelEvent) -> None:
     previous_id = event.data["previousResourceId"]
     next_id = event.data["nextResourceId"]
+    next_duration_ms = event.data.get("nextDurationMs")
+    print("nextDurationMs:", next_duration_ms if next_duration_ms is not None else "unknown")
     message = event.data.get("message")
 ```
 
@@ -199,6 +202,8 @@ human-readable context for logs or diagnostics; do not branch business logic on
 it. `session_id`, `request_id`, `timestamp`, participant identity, and topic are
 envelope metadata on `DataChannelEvent`, not fields inside `data`. There is no
 `streamId` field because the active RTC session already scopes the stream.
+
+The optional `nextDurationMs` field is positive signed int64 integer milliseconds (`1`–`9223372036854775807`) for the next complete resource's total duration, not remaining playback time. Unknown duration has no key; `event.data.get("nextDurationMs")` then returns `None`. The SDK removes invalid duration values from `data` and delivers the event if its other fields are valid.
 
 Developer ASR/VAD and application-specific observability integrations can use:
 

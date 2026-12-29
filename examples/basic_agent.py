@@ -142,8 +142,13 @@ if __name__ == "__main__":
 #         # Do not automatically retry the whole request for partial/unknown results.
 #     @session.on(SCENE_RESOURCE_TRANSITION)
 #     async def on_resource_transition(event: DataChannelEvent) -> None:
+#         # Total duration of the next complete resource, not remaining playback time.
+#         # Positive signed int64 milliseconds (1 to 9223372036854775807).
+#         # Unknown: no nextDurationMs key; .get() returns None.
+#         next_duration_ms = event.data.get("nextDurationMs")
 #         print("Resource transition:", event.data["previousResourceId"],
-#               event.data["nextResourceId"])
+#               event.data["nextResourceId"], "nextDurationMs=",
+#               next_duration_ms if next_duration_ms is not None else "unknown")
 #         # Acceptance feedback is separate from this actual playback transition.
 #         # The return value cannot acknowledge, cancel, or delay the switch.
 #     # This send is independent of the callbacks above; no error-handler retries.

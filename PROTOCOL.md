@@ -117,8 +117,9 @@ Common incoming events:
 
 ### `scene.resourceTransition`
 
-The platform sends this event when the renderer has finished the current video
-and is about to switch to the next configured video resource. It is delivered as
+The platform sends this event when the renderer is about to switch video
+resources, including natural completion, HARD interruption, the actual GRACEFUL
+switch, and same-resource loops. It is delivered as
 a `DataChannelEvent` through `session.on(SCENE_RESOURCE_TRANSITION)`.
 
 ```json
@@ -129,6 +130,7 @@ a `DataChannelEvent` through `session.on(SCENE_RESOURCE_TRANSITION)`.
   "data": {
     "previousResourceId": "video_a",
     "nextResourceId": "video_b",
+    "nextDurationMs": 64000,
     "message": "switch from video_a to video_b"
   }
 }
@@ -138,9 +140,12 @@ a `DataChannelEvent` through `session.on(SCENE_RESOURCE_TRANSITION)`.
 | --- | --- | --- | --- |
 | `previousResourceId` | `data` | Yes | Stable business ID of the video resource being switched away from. It is not a URL, file path, or display name. |
 | `nextResourceId` | `data` | Yes | Stable business ID of the video resource the renderer is about to switch to. It is not a URL, file path, or display name. |
+| `nextDurationMs` | `data` | No | Positive signed int64 integer milliseconds (`1`–`9223372036854775807`) for the next complete resource's total duration, not remaining playback time. Omitted when unknown. |
 | `message` | `data` | No | Optional human-readable context for logs or diagnostics. Do not branch business logic on it. |
 | `requestId` | envelope | No | Platform-generated request/correlation ID for tracing this notification. |
 | `timestamp` | envelope | No | Platform event time in epoch milliseconds when supplied. |
+
+**Duration handling:** use `event.data.get("nextDurationMs")`; an absent key returns `None`. The SDK removes invalid duration values from `data` and delivers the event if its other fields are valid.
 
 The event is a one-way notification. The backend does not reply to it, and a
 handler cannot acknowledge, cancel, or delay the renderer switch. There is no

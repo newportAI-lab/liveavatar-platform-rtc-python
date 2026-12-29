@@ -4,6 +4,12 @@
 
 本文件记录本 SDK 的主要变化。日期为发布日期。
 
+## [1.1.5] - 2026-12-29
+
+### Added
+
+- `DataChannelEvent.data` 新增可选字段 `nextDurationMs`，在 `scene.resourceTransition` 中表示下一完整素材的总时长，单位毫秒。通过 `event.data.get("nextDurationMs")` 读取，未知时为 `None`。
+
 ## [1.1.4] - 2026-12-25
 
 ### Changed
